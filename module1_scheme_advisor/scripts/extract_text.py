@@ -1,7 +1,7 @@
 """
 Step 1: Extract Text from Government Scheme PDFs
 ================================================
-Updated for: Farming Scemed.pdf and farmerbook.pdf
+Updated for: Farming Schemes.pdf and farmerbook.pdf
 """
 
 import os
@@ -95,7 +95,7 @@ def main():
     os.makedirs(OUTPUT_FOLDER, exist_ok=True)
     
     # Your specific PDF files
-    target_pdfs = ["Farming Scemed.pdf", "farmerbook.pdf", "Cultivation.pdf", "Paddy_schemes.pdf"]
+    target_pdfs = ["Farming Schemes.pdf", "farmerbook.pdf", "Cultivation.pdf", "Paddy_schemes.pdf"]
     
     print(f"Looking for PDFs in: {PDF_FOLDER}")
     print(f"Target files: {', '.join(target_pdfs)}\n")
@@ -263,7 +263,7 @@ if __name__ == "__main__":
     print("\n💡 REMINDER: Place your PDFs in the correct location:")
     print(f"   {os.path.abspath(PDF_FOLDER)}")
     print("\n   Required files:")
-    print("   - Farming Scemed.pdf")
+    print("   - Farming Schemes.pdf")
     print("   - farmerbook.pdf")
     print("   - Cultivation.pdf")
     print("   - Paddy_schemes.pdf")

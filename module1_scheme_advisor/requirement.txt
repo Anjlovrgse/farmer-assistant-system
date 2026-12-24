@@ -28,3 +28,9 @@ tiktoken==0.5.2
 
 # Optional: For better PDF extraction
 pypdf==3.17.4
+
+# Version limits: newer releases break the pinned packages above
+huggingface_hub<0.26
+httpx<0.28
+transformers<4.42
+torch<2.6

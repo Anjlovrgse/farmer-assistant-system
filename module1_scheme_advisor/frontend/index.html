@@ -1486,9 +1486,11 @@
             const typingIndicator = showTypingIndicator();
 
             try {
+                const headers = { 'Content-Type': 'application/json' };
+                if (currentUser && currentUser.token) headers['Authorization'] = `Bearer ${currentUser.token}`;
                 const response = await fetch('http://127.0.0.1:5000/ask', {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ question, user_id: currentUser ? currentUser.id : null })
+                    method: 'POST', headers,
+                    body: JSON.stringify({ question })
                 });
                 const data = await response.json();
                 typingIndicator.remove();

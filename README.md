@@ -40,16 +40,17 @@ cd farmer-assistant-system/module1_scheme_advisor
 python -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate
 
-pip install -r requirement.txt "huggingface_hub<0.26" "httpx<0.28" "transformers<4.42" "torch<2.6"
+pip install -r requirement.txt
 ```
-
-The extra version limits matter: newer releases of those packages break the pinned `sentence-transformers` and `groq` versions.
 
 To get written answers, create a file named `.env` in `module1_scheme_advisor` with a [Groq API key](https://console.groq.com/keys):
 
 ```
 GROQ_API_KEY=your_key_here
+SECRET_KEY=any_long_random_text
 ```
+
+`SECRET_KEY` signs logins. Without it, you have to log in again each time the server restarts.
 
 Never commit this file.
 
@@ -77,7 +78,7 @@ curl -X POST http://127.0.0.1:5000/ask \
 | POST | `/search` | Return matching passages without the LLM |
 | POST | `/register` | Create an account |
 | POST | `/login` | Check a username and password |
-| GET | `/history` | List recent questions |
+| GET | `/history` | List your own recent questions (needs a login token) |
 | GET | `/stats` | Show index details |
 | GET | `/health` | Check that each component loaded |
 
@@ -97,6 +98,6 @@ Scanned PDFs need OCR first, because the script only reads text that is already 
 
 ## Limitations
 
-- This is a learning project meant to run on your own computer. The API doesn't check logins on `/ask` or `/history`, so don't put it on a public server.
+- This is a learning project meant to run on your own computer. It uses Flask's development server and `/ask` works without a login, so don't put it on a public server.
 - Answers are only as current as the PDFs. Confirm eligibility and deadlines with the official scheme website.
 - The documents and the interface are in English only.

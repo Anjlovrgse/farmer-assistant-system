@@ -16,6 +16,7 @@ import sys
 import sqlite3
 from datetime import datetime
 from werkzeug.security import generate_password_hash, check_password_hash
+from itsdangerous import BadSignature, URLSafeTimedSerializer
 
 # Try to import Groq
 try:
@@ -33,6 +34,26 @@ load_dotenv()
 # =============================================
 app = Flask(__name__)
 CORS(app)  # Enable CORS for frontend
+
+# Signs login tokens. Without SECRET_KEY in .env, a new key is made on every
+# start, so users have to log in again after a restart.
+app.secret_key = os.getenv("SECRET_KEY") or os.urandom(32)
+TOKEN_MAX_AGE = 7 * 24 * 60 * 60  # 7 days, in seconds
+token_serializer = URLSafeTimedSerializer(app.secret_key, salt="login-token")
+
+def create_token(user_id):
+    """Create a signed login token for a user"""
+    return token_serializer.dumps(user_id)
+
+def get_logged_in_user_id():
+    """Return the user ID from the Authorization header, or None if it is missing or invalid"""
+    scheme, _, token = request.headers.get("Authorization", "").partition(" ")
+    if scheme != "Bearer" or not token:
+        return None
+    try:
+        return token_serializer.loads(token, max_age=TOKEN_MAX_AGE)
+    except BadSignature:  # Also covers expired tokens
+        return None
 
 # =============================================
 # CONFIGURATION
@@ -297,9 +318,9 @@ def home():
             "/health": "GET - Health check",
             "/register": "POST - Create a new user account",
             "/login": "POST - Login via username and password",
-            "/ask": "POST - Ask a question (body: {\"question\": \"...\", \"user_id\": 1})",
+            "/ask": "POST - Ask a question (body: {\"question\": \"...\"})",
             "/search": "POST - Search only (body: {\"query\": \"...\"})",
-            "/history": "GET - Get search history logs",
+            "/history": "GET - Your search history (login token required)",
             "/stats": "GET - Database statistics"
         },
         "documentation": "Send POST to /ask with JSON: {\"question\": \"What is PM-KISAN?\"}"
@@ -361,7 +382,7 @@ def register():
         return jsonify({
             "success": True, 
             "message": "Registration successful",
-            "user": {"id": user_id, "username": username}
+            "user": {"id": user_id, "username": username, "token": create_token(user_id)}
         }), 201
         
     except Exception as e:
@@ -391,7 +412,7 @@ def login():
             return jsonify({
                 "success": True, 
                 "message": "Login successful",
-                "user": {"id": user['id'], "username": user['username']}
+                "user": {"id": user['id'], "username": user['username'], "token": create_token(user['id'])}
             }), 200
         else:
             return jsonify({"success": False, "error": "Invalid username or password"}), 401
@@ -430,7 +451,7 @@ def ask():
             }), 400
         
         question = data['question'].strip()
-        user_id = data.get('user_id') # Optional user ID
+        user_id = get_logged_in_user_id()  # None when not logged in
         
         if not question:
             return jsonify({
@@ -522,8 +543,12 @@ def search():
 @app.route('/history', methods=['GET'])
 def get_history():
     """
-    Get backend search history from database
+    Get the logged-in user's search history
     """
+    user_id = get_logged_in_user_id()
+    if user_id is None:
+        return jsonify({"success": False, "error": "Please log in to see your history"}), 401
+
     try:
         db_path = os.path.join(os.path.dirname(VECTOR_DB_PATH), 'search_history.db')
         conn = sqlite3.connect(db_path)
@@ -533,7 +558,7 @@ def get_history():
         # Get optional limit, default to 50
         limit = request.args.get('limit', 50, type=int)
         
-        c.execute("SELECT * FROM history ORDER BY timestamp DESC LIMIT ?", (limit,))
+        c.execute("SELECT * FROM history WHERE user_id = ? ORDER BY timestamp DESC LIMIT ?", (user_id, limit))
         rows = c.fetchall()
         
         history = []
@@ -650,8 +675,8 @@ if __name__ == '__main__':
     
     # Run Flask app
     app.run(
-        debug=True,
-        host='0.0.0.0',
+        debug=False,
+        host='127.0.0.1',  # Only this computer can connect
         port=5000,
         use_reloader=False  # Prevent double initialization
     )
